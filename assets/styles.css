@@ -282,6 +282,26 @@ li.empty { color: var(--muted); background: none !important; font-size: 13px; bo
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 [hidden] { display: none !important; }
 
+/* ---------- Hosted (claude.ai) ---------- */
+.preview-canvas { display: none; border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; aspect-ratio: 210 / 297; }
+.preview-canvas canvas { display: block; width: 100%; height: auto; }
+.preview-note { margin: 0; padding: 40px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+body.hosted #preview, body.hosted .preview-open { display: none; }
+body.hosted .preview-canvas { display: block; }
+.chip-sync { font-family: inherit; font-weight: 700; }
+.chip-sync.ok { background: rgba(16,163,127,.18); border-color: rgba(79,224,184,.4); color: #7df0cd; }
+.chip-sync.warn { background: rgba(255,107,87,.2); border-color: rgba(255,107,87,.5); color: #ffb4a8; }
+
+/* ---------- Confirm dialog ---------- */
+.modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(17,20,26,.55); }
+.modal-box { width: min(420px, 100%); background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.modal-box h3 { margin: 0 0 8px; font-size: 17px; }
+.modal-box p { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.modal-actions .btn { padding: 11px 16px; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { filter: brightness(1.08); }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1080px) {
   .layout { grid-template-columns: 1fr; }

@@ -7,9 +7,8 @@
   const { build, compute, amountInWords, formatINR, formatDate, flightDates, docTitle } = window.AmbInvoice;
   const $ = (id) => document.getElementById(id);
 
-  const STORE_CLIENTS = "amb.clients.v1";
-  const STORE_HISTORY = "amb.history.v1";
   const STORE_DRAFT = "amb.draft.v2";
+  const Store = window.AmbStore;
 
   /* ---------- storage (fails soft in private mode) ---------- */
   const load = (k, d) => {
@@ -20,19 +19,7 @@
   };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-  /* Records: migrate older entries (no id/type) once. */
-  function records() {
-    const list = load(STORE_HISTORY, []);
-    let changed = false;
-    list.forEach((r, i) => {
-      if (!r.id) { r.id = uid() + i; changed = true; }
-      if (!r.type) { r.type = "tax"; changed = true; }
-      if (!r.createdAt) { r.createdAt = Date.now() - i; changed = true; }
-    });
-    if (changed) save(STORE_HISTORY, list);
-    return list;
-  }
-  const saveRecords = (list) => save(STORE_HISTORY, list);
+  const records = () => Store.recs();
   const findRecord = (id) => records().find((r) => r.id === id);
 
   /* ---------- dashboard font = invoice font ---------- */
@@ -78,6 +65,47 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
   }
+
+  /* ---------- in-page confirmation (browser pop-ups are blocked when hosted) ---------- */
+  function askConfirm(title, body, okLabel) {
+    return new Promise((resolve) => {
+      const m = $("confirm");
+      $("confirm-title").textContent = title;
+      $("confirm-body").textContent = body || "";
+      $("confirm-ok").textContent = okLabel || "Delete";
+      m.hidden = false;
+      const prev = document.activeElement;
+      $("confirm-cancel").focus();
+      const done = (v) => {
+        m.hidden = true;
+        $("confirm-ok").onclick = $("confirm-cancel").onclick = m.onkeydown = m.onclick = null;
+        if (prev && prev.focus) prev.focus({ preventScroll: true });
+        resolve(v);
+      };
+      $("confirm-ok").onclick = () => done(true);
+      $("confirm-cancel").onclick = () => done(false);
+      m.onclick = (e) => { if (e.target === m) done(false); };
+      m.onkeydown = (e) => { if (e.key === "Escape") done(false); };
+    });
+  }
+
+  /* ---------- hosted-page capabilities (null when opened as a local file) ---------- */
+  const hosted = !!(window.claude && typeof window.claude.use === "function");
+  let downloads = null;
+  if (hosted) {
+    document.body.classList.add("hosted");
+    window.claude.use("downloads").then((d) => (downloads = d)).catch(() => {});
+  }
+  Store.onError((msg) => toast(msg));
+  function renderSync() {
+    const chip = $("chip-sync");
+    if (!hosted) { chip.hidden = true; return; }
+    chip.hidden = false;
+    const st = Store.status();
+    chip.className = "chip chip-sync " + (Store.mode() === "cloud" && st === "ready" ? "ok" : st === "connecting" ? "" : "warn");
+    chip.textContent = Store.mode() === "cloud" && st === "ready" ? "✓ Saved online" : st === "connecting" ? "Connecting…" : "Not saving online";
+  }
+  Store.onChange(() => { renderSync(); renderMode(); refreshAll(); });
 
   /* ---------- editing state ---------- */
   // editId: the saved record being edited. linkProformaId: proforma being converted.
@@ -187,9 +215,35 @@
         : "IGST · pick client state to confirm";
   }
 
+  let previewSeq = 0;
+  async function renderPdfCanvas(doc) {
+    // Hosted pages can't embed a PDF viewer, so draw page 1 with pdf.js
+    const lib = window.pdfjsLib;
+    const box = $("preview-canvas");
+    if (!lib) { box.innerHTML = '<p class="preview-note">Preview unavailable — the PDF download is unaffected.</p>'; return; }
+    const seq = ++previewSeq;
+    const pdf = await lib.getDocument({ data: new Uint8Array(doc.output("arraybuffer")) }).promise;
+    const page = await pdf.getPage(1);
+    if (seq !== previewSeq) return;
+    const cssW = box.clientWidth || 480;
+    const base = page.getViewport({ scale: 1 });
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const vp = page.getViewport({ scale: (cssW / base.width) * dpr });
+    const c = document.createElement("canvas");
+    c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+    await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    if (seq !== previewSeq) return;
+    box.replaceChildren(c);
+    pdf.destroy();
+  }
+
   function renderPreview() {
     try {
       const { doc } = build(readForm());
+      if (hosted) {
+        renderPdfCanvas(doc).catch((e) => console.error(e));
+        return;
+      }
       const url = doc.output("bloburl");
       $("preview").src = url + "#toolbar=0&navpanes=0&view=FitH";
       $("open-preview").href = url;
@@ -250,33 +304,25 @@
   $("mode-cancel").addEventListener("click", resetForm);
 
   /* ---------- saved clients ---------- */
-  const clients = () => load(STORE_CLIENTS, []);
-
-  function upsertClient(client) {
-    if (!client.name) return false;
-    const list = clients().filter((c) => c.name.toLowerCase() !== client.name.toLowerCase());
-    list.unshift(client);
-    save(STORE_CLIENTS, list.slice(0, 200));
-    renderClients();
-    return true;
-  }
+  const clients = () => Store.clients();
+  const upsertClient = (client) => { if (client.name) Store.putClient(client).catch(() => {}); };
 
   function renderClients() {
     const list = clients();
     $("savedClients").innerHTML =
       `<option value="">${list.length ? "Saved clients…" : "No saved clients yet"}</option>` +
-      list.map((c, i) => `<option value="${i}">${escapeHtml(c.name)}</option>`).join("");
+      list.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
     $("client-names").innerHTML = list.map((c) => `<option value="${escapeHtml(c.name)}"></option>`).join("");
     const ul = $("client-list");
     ul.innerHTML = list.length
       ? list
           .map(
-            (c, i) => `<li>
+            (c) => `<li>
             <div class="li-main"><div class="h-no">${escapeHtml(c.name)}</div>
               <div class="h-client">${escapeHtml(c.gstin || "No GSTIN")}${c.stateCode ? " · " + escapeHtml(window.GST_STATES[c.stateCode] || "") : ""}</div></div>
             <div class="row-actions">
-              <button type="button" class="mini" data-act="use-client" data-i="${i}">Use</button>
-              <button type="button" class="mini danger" data-act="del-client" data-i="${i}" title="Delete client" aria-label="Delete ${escapeHtml(c.name)}">✕</button>
+              <button type="button" class="mini" data-act="use-client" data-id="${escapeHtml(c.id)}">Use</button>
+              <button type="button" class="mini danger" data-act="del-client" data-id="${escapeHtml(c.id)}" title="Delete client" aria-label="Delete ${escapeHtml(c.name)}">✕</button>
             </div></li>`
           )
           .join("")
@@ -284,7 +330,7 @@
   }
 
   $("savedClients").addEventListener("change", (e) => {
-    const c = clients()[e.target.value];
+    const c = clients().find((x) => x.id === e.target.value);
     if (c) { fillClient(c); onChange(); }
     e.target.value = "";
   });
@@ -318,22 +364,18 @@
     setTimeout(() => (msg.textContent = ""), 2500);
   });
 
-  $("client-list").addEventListener("click", (e) => {
+  $("client-list").addEventListener("click", async (e) => {
     const btn = e.target.closest("button[data-act]");
     if (!btn) return;
-    const list = clients();
-    const c = list[btn.dataset.i];
+    const c = clients().find((x) => x.id === btn.dataset.id);
     if (!c) return;
     if (btn.dataset.act === "use-client") {
       fillClient(c);
       onChange();
       $("clientName").scrollIntoView({ behavior: "smooth", block: "center" });
     } else if (btn.dataset.act === "del-client") {
-      if (!confirm(`Delete saved client "${c.name}"?\n\nInvoices already issued to them are not affected.`)) return;
-      list.splice(btn.dataset.i, 1);
-      save(STORE_CLIENTS, list);
-      renderClients();
-      toast("Client deleted");
+      if (!(await askConfirm(`Delete saved client "${c.name}"?`, "Invoices already issued to them are not affected."))) return;
+      Store.delClient(c.id).then(() => toast("Client deleted"), () => {});
     }
   });
 
@@ -382,18 +424,14 @@
 
   $("bell").addEventListener("click", () => $("reminders").scrollIntoView({ behavior: "smooth", block: "start" }));
 
-  $("reminder-list").addEventListener("click", (e) => {
+  $("reminder-list").addEventListener("click", async (e) => {
     const btn = e.target.closest("button[data-act]");
     if (!btn) return;
     if (btn.dataset.act === "convert") startConvert(btn.dataset.id);
     if (btn.dataset.act === "dismiss") {
       const r = findRecord(btn.dataset.id);
-      if (!r || !confirm(`Stop reminding about Proforma #${r.invoiceNo}?\n\nUse this if the trip was cancelled or invoiced elsewhere.`)) return;
-      const list = records();
-      list.find((x) => x.id === r.id).reminderDismissed = true;
-      saveRecords(list);
-      refreshAll();
-      toast("Reminder dismissed");
+      if (!r || !(await askConfirm(`Stop reminding about Proforma #${r.invoiceNo}?`, "Use this if the trip was cancelled or invoiced elsewhere.", "Dismiss"))) return;
+      Store.putRec({ ...r, reminderDismissed: true }).then(() => toast("Reminder dismissed"), () => {});
     }
   });
 
@@ -478,18 +516,15 @@
     }
   });
 
-  function deleteRecord(r) {
-    if (!confirm(`Delete ${typeName(r.type)} #${r.invoiceNo} for ${r.client.name}?\n\nThis only removes it from this dashboard — PDFs you already downloaded are not affected.`)) return;
-    let list = records().filter((x) => x.id !== r.id);
+  async function deleteRecord(r) {
+    if (!(await askConfirm(`Delete ${typeName(r.type)} #${r.invoiceNo} for ${r.client.name}?`, "This removes it from the dashboard. PDFs you already downloaded are not affected."))) return;
     // Keep proforma ↔ tax links consistent
-    list.forEach((x) => {
-      if (x.convertedToId === r.id) { delete x.convertedToId; delete x.convertedInvoiceNo; }
-      if (x.linkedProformaId === r.id) delete x.linkedProformaId;
+    records().forEach((x) => {
+      if (x.convertedToId === r.id) { delete x.convertedToId; delete x.convertedInvoiceNo; Store.putRec(x).catch(() => {}); }
+      if (x.linkedProformaId === r.id) { delete x.linkedProformaId; Store.putRec(x).catch(() => {}); }
     });
-    saveRecords(list);
     if (state.editId === r.id || state.linkProformaId === r.id) resetForm();
-    refreshAll();
-    toast(`${typeName(r.type)} #${r.invoiceNo} deleted`);
+    Store.delRec(r.id).then(() => toast(`${typeName(r.type)} #${r.invoiceNo} deleted`), () => {});
   }
 
   /* ---------- next number suggestion (per document type) ---------- */
@@ -552,7 +587,23 @@
   }
 
   function downloadPdf(r) {
-    build(r).doc.save(fileName(r));
+    const { doc } = build(r);
+    const name = fileName(r);
+    if (!hosted) { doc.save(name); return; }
+    if (!downloads) {
+      toast("PDF download isn't available here — open this page in a browser on a computer.");
+      return;
+    }
+    downloads.save({ filename: name, data: doc.output("blob") }).then(
+      () => {},
+      (e) => {
+        const code = e && e.code;
+        if (code === "declined") toast("Download cancelled — the invoice is still saved.");
+        else if (code === "rate_limited") toast("A download is already waiting for your confirmation.");
+        else if (code === "host_unavailable") toast("This app can't save files. Open the page in a browser or on a computer.");
+        else toast("Couldn't download the PDF" + (code ? " (" + code + ")" : "") + ".");
+      }
+    );
   }
 
   $("btn-download").addEventListener("click", () => {
@@ -561,25 +612,23 @@
     $("form-error").textContent = err;
     if (err) return;
 
-    let list = records();
+    const existing = state.editId && findRecord(state.editId);
     let rec;
-    if (state.editId && list.some((r) => r.id === state.editId)) {
-      const i = list.findIndex((r) => r.id === state.editId);
-      rec = { ...list[i], ...data, updatedAt: Date.now() };
-      list[i] = rec;
+    if (existing) {
+      rec = { ...existing, ...data, updatedAt: Date.now() };
     } else {
       rec = { ...data, id: uid(), createdAt: Date.now() };
       if (state.linkProformaId) rec.linkedProformaId = state.linkProformaId;
-      list.unshift(rec);
     }
+    // Download first, straight from the click, so the browser allows it
+    downloadPdf(rec);
+    Store.putRec(rec).catch(() => {});
     // Keep the proforma's link to its tax invoice up to date
     if (rec.type === "tax" && rec.linkedProformaId) {
-      const p = list.find((x) => x.id === rec.linkedProformaId);
-      if (p) { p.convertedToId = rec.id; p.convertedInvoiceNo = rec.invoiceNo; }
+      const p = findRecord(rec.linkedProformaId);
+      if (p) Store.putRec({ ...p, convertedToId: rec.id, convertedInvoiceNo: rec.invoiceNo }).catch(() => {});
     }
-    saveRecords(list);
     upsertClient(data.client);
-    downloadPdf(rec);
 
     const wasEdit = !!state.editId;
     const wasConvert = !!state.linkProformaId;
@@ -648,6 +697,7 @@
     writeForm(old ? { ...old, type: "tax" } : { date: todayISO(), gstRate: cfg.defaultGstRate });
   }
   $("flightTo").min = $("flightFrom").value;
+  renderSync();
   renderMode();
   refreshAll();
   onChange();

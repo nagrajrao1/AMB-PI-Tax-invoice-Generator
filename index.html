@@ -21,6 +21,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
         <span id="bell-count">0</span>
       </button>
+      <span class="chip chip-sync" id="chip-sync" hidden></span>
       <span class="chip" id="chip-gstin"></span>
       <span class="chip chip-gold" id="chip-rate"></span>
     </div>
@@ -188,6 +189,7 @@
           <a id="open-preview" class="preview-open" href="#" target="_blank" rel="noopener">Open in new tab ↗</a>
         </div>
         <iframe id="preview" title="Invoice PDF preview"></iframe>
+        <div id="preview-canvas" class="preview-canvas" aria-label="Invoice preview"><p class="preview-note">Preparing preview…</p></div>
       </div>
 
       <div class="card history">
@@ -210,9 +212,27 @@
     </aside>
   </main>
 
+  <div id="confirm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-box">
+      <h3 id="confirm-title">Are you sure?</h3>
+      <p id="confirm-body"></p>
+      <div class="modal-actions">
+        <button type="button" id="confirm-cancel" class="btn btn-ghost">Cancel</button>
+        <button type="button" id="confirm-ok" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- pdf.js draws the live preview when hosted (fails harmlessly offline) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+  <script>
+    if (window.pdfjsLib) window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  </script>
   <script src="vendor/jspdf.umd.min.js"></script>
   <script src="assets/embedded.js"></script>
   <script src="assets/config.js"></script>
+  <script src="assets/store.js"></script>
   <script src="assets/invoice.js"></script>
   <script src="assets/app.js"></script>
 </body>

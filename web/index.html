@@ -1,0 +1,553 @@
+<title>Ambadnya Invoice Generator</title>
+<style>
+:root {
+  --ink: #11141a;
+  --ink-2: #1c2230;
+  --gold: #c99a3b;
+  --gold-2: #e8c873;
+  --gold-deep: #8c651e;
+  --bg: #f5f2ec;
+  --card: #ffffff;
+  --text: #1a1d24;
+  --muted: #6a7080;
+  --line: #e7e1d4;
+  --focus: #c99a3b;
+  --teal: #10a37f;
+  --violet: #6d5dfc;
+  --coral: #ff6b57;
+  --sky: #2f8cff;
+  --danger: #d93a3a;
+  --radius: 16px;
+  --shadow: 0 1px 2px rgba(17, 20, 26, .04), 0 8px 24px rgba(17, 20, 26, .06);
+  font-family: "Montserrat", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background:
+    radial-gradient(1200px 500px at 100% -10%, rgba(232, 200, 115, .28), transparent 60%),
+    radial-gradient(900px 400px at -10% 0%, rgba(109, 93, 252, .10), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px 28px;
+  background: linear-gradient(100deg, var(--ink) 0%, var(--ink-2) 60%, #2a2416 100%);
+  color: #fff;
+  border-bottom: 3px solid transparent;
+  border-image: linear-gradient(90deg, var(--gold-deep), var(--gold-2), var(--gold)) 1;
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-mark {
+  width: 44px; height: 44px; border-radius: 12px; background: #fff; padding: 4px; object-fit: contain;
+  box-shadow: 0 0 0 2px rgba(232, 200, 115, .5);
+}
+.brand-name { font-weight: 800; letter-spacing: .22em; font-size: 15px; }
+.brand-name span { color: var(--gold-2); font-weight: 600; }
+.brand-sub { font-size: 12px; color: #b9bfcc; letter-spacing: .04em; margin-top: 2px; }
+.topbar-meta { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.chip {
+  font-size: 12px; padding: 6px 12px; border-radius: 999px;
+  background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .02em;
+}
+.chip-gold { background: linear-gradient(90deg, var(--gold), var(--gold-2)); color: var(--ink); border: 0; font-weight: 700; font-family: inherit; }
+
+/* ---------- Layout ---------- */
+.layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 520px);
+  gap: 24px; max-width: 1360px; margin: 0 auto; padding: 24px 28px 48px;
+}
+.form-col form { display: grid; gap: 18px; }
+.side-col { display: grid; gap: 16px; align-content: start; position: sticky; top: 92px; }
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 20px 22px; border: 1px solid rgba(231, 225, 212, .7);
+}
+.card-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.card-head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.card-head p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+.card-tools { margin-left: auto; }
+.card-tools select { min-width: 170px; }
+.step {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none;
+  font-weight: 800; color: #fff; font-size: 14px;
+}
+.step-1 { background: linear-gradient(135deg, var(--violet), #9b8cff); }
+.step-2 { background: linear-gradient(135deg, var(--sky), #6cb4ff); }
+.step-3 { background: linear-gradient(135deg, var(--coral), #ffa25a); }
+.step-4 { background: linear-gradient(135deg, var(--gold-deep), var(--gold-2)); }
+
+/* ---------- Fields ---------- */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-amount { grid-template-columns: 2fr 1fr; }
+.field { display: grid; gap: 6px; margin-bottom: 14px; }
+.grid-2 .field { margin-bottom: 14px; }
+.field > span { font-size: 12.5px; font-weight: 600; color: #3a3f4b; }
+.field b { color: var(--coral); font-weight: 700; }
+input, textarea, select {
+  font: inherit; color: var(--text); width: 100%;
+  padding: 11px 13px; border-radius: 10px; border: 1.5px solid var(--line); background: #fdfcf9;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+textarea { resize: vertical; line-height: 1.5; }
+input:focus, textarea:focus, select:focus {
+  outline: none; border-color: var(--focus); background: #fff;
+  box-shadow: 0 0 0 4px rgba(201, 154, 59, .16);
+}
+input.invalid, textarea.invalid { border-color: var(--danger); box-shadow: 0 0 0 4px rgba(217, 58, 58, .12); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; }
+.upper { text-transform: uppercase; }
+.hint { font-size: 12px; color: var(--muted); min-height: 0; }
+.hint.ok { color: var(--teal); }
+.hint.bad { color: var(--danger); }
+.money { position: relative; }
+.money i {
+  position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+  font-style: normal; font-weight: 700; color: var(--gold-deep);
+}
+.money input { padding-left: 30px; font-size: 18px; font-weight: 700; letter-spacing: .02em; }
+
+/* ---------- Summary ---------- */
+.summary {
+  border-radius: var(--radius); padding: 20px 22px; color: #fff;
+  background:
+    radial-gradient(500px 200px at 110% -20%, rgba(232, 200, 115, .35), transparent 60%),
+    linear-gradient(135deg, var(--ink) 0%, var(--ink-2) 100%);
+  box-shadow: 0 12px 30px rgba(17, 20, 26, .25);
+}
+.summary-row { display: flex; justify-content: space-between; padding: 5px 0; color: #c8cdd8; font-size: 13.5px; }
+.summary-row b { color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
+.summary-total {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-top: 10px; padding-top: 12px; border-top: 1px dashed rgba(255, 255, 255, .2);
+}
+.summary-total span { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-2); font-weight: 700; }
+.summary-total b {
+  font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums;
+  background: linear-gradient(90deg, #fff, var(--gold-2)); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.summary-words { font-size: 12.5px; color: #c8cdd8; margin-top: 6px; line-height: 1.45; }
+.summary-tag {
+  display: inline-block; margin-top: 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em;
+  padding: 4px 10px; border-radius: 999px; background: rgba(16, 163, 127, .18); color: #4fe0b8;
+}
+
+/* ---------- Buttons ---------- */
+.actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.btn {
+  font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 14px 18px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  transition: transform .12s, box-shadow .12s, filter .12s;
+}
+.btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.btn-primary {
+  color: var(--ink); font-size: 15px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-2));
+  box-shadow: 0 8px 20px rgba(201, 154, 59, .35);
+}
+.btn-primary:hover { transform: translateY(-1px); filter: brightness(1.04); }
+.btn-primary:active { transform: translateY(0); }
+.btn-ghost { background: #fff; color: var(--text); border: 1.5px solid var(--line); }
+.btn-ghost:hover { border-color: var(--gold); }
+.btn:focus-visible { outline: 3px solid rgba(201, 154, 59, .5); outline-offset: 2px; }
+.form-error { color: var(--danger); font-size: 13px; font-weight: 600; min-height: 0; }
+.form-error:empty { display: none; }
+
+/* ---------- Preview ---------- */
+.preview { padding: 14px; }
+.preview-head { display: flex; align-items: center; gap: 8px; margin: 2px 4px 10px; }
+.preview-head h3 { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.preview-open { margin-left: auto; font-size: 12.5px; font-weight: 600; color: var(--gold-deep); text-decoration: none; }
+.preview-open:hover { text-decoration: underline; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 4px rgba(16, 163, 127, .18); }
+#preview { width: 100%; aspect-ratio: 210 / 297; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+
+/* ---------- Lists (saved invoices, clients, reminders) ---------- */
+.history { padding: 14px 16px; }
+.history .preview-head { flex-wrap: wrap; }
+#history, #client-list, #reminder-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#history { max-height: 520px; overflow-y: auto; }
+#client-list { max-height: 360px; overflow-y: auto; }
+#history li, #client-list li, #reminder-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 12px; background: #faf8f3; border: 1px solid transparent;
+}
+#history li:hover, #client-list li:hover { border-color: var(--gold-2); background: #fff; }
+#history li.active { border-color: var(--gold); background: #fffaf0; box-shadow: inset 3px 0 0 var(--gold); }
+.li-main { min-width: 0; flex: 1; }
+.h-no { font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.h-client { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-amt { font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+li.empty { color: var(--muted); background: none !important; font-size: 13px; border: 0 !important; }
+.row-actions { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.mini {
+  font: inherit; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+  background: #fff; border: 1.5px solid var(--line); color: var(--text);
+}
+.mini:hover { border-color: var(--gold); }
+.mini.primary { background: linear-gradient(90deg, var(--gold), var(--gold-2)); border-color: transparent; color: var(--ink); }
+.mini.danger { color: var(--danger); }
+.mini.danger:hover { border-color: var(--danger); background: #fff5f5; }
+.badge { font-size: 10.5px; font-weight: 700; letter-spacing: .03em; padding: 2px 8px; border-radius: 999px; }
+.b-tax { background: rgba(47, 140, 255, .12); color: #1d6fd6; }
+.b-pro { background: rgba(109, 93, 252, .12); color: #5546e0; }
+.b-wait { background: rgba(255, 107, 87, .14); color: #d9452f; }
+.b-done { background: rgba(16, 163, 127, .14); color: #0c8466; }
+.filters { margin-left: auto; display: flex; gap: 4px; background: #f3efe6; padding: 3px; border-radius: 10px; }
+.filter { font: inherit; font-size: 12px; font-weight: 700; border: 0; background: none; padding: 5px 10px; border-radius: 8px; cursor: pointer; color: var(--muted); }
+.filter.on { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.search { margin-bottom: 10px; padding: 9px 12px; font-size: 13px; }
+
+/* ---------- Document type ---------- */
+.doc-type { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.type-opt { position: relative; cursor: pointer; }
+.type-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.type-opt span {
+  display: grid; gap: 2px; padding: 12px 14px 12px 40px; border-radius: 12px; border: 1.5px solid var(--line);
+  background: #fdfcf9; transition: all .15s; position: relative;
+}
+.type-opt span::before {
+  content: ""; position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  width: 16px; height: 16px; border-radius: 50%; border: 2px solid #c9c2b2; background: #fff;
+}
+.type-opt b { font-size: 14px; }
+.type-opt small { font-size: 12px; color: var(--muted); }
+.type-opt input:checked + span { border-color: var(--gold); background: #fffaf0; box-shadow: 0 0 0 4px rgba(201,154,59,.14); }
+.type-opt input:checked + span::before { border-color: var(--gold); background: radial-gradient(circle, var(--gold) 0 4px, #fff 5px); }
+.type-opt input[value="proforma"]:checked + span { border-color: var(--violet); background: #f6f4ff; box-shadow: 0 0 0 4px rgba(109,93,252,.14); }
+.type-opt input[value="proforma"]:checked + span::before { border-color: var(--violet); background: radial-gradient(circle, var(--violet) 0 4px, #fff 5px); }
+.type-opt input:focus-visible + span { outline: 3px solid rgba(201,154,59,.5); outline-offset: 2px; }
+
+.summary-kind {
+  display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; background: rgba(232,200,115,.18); color: var(--gold-2);
+}
+.summary-kind.is-proforma { background: rgba(155,140,255,.2); color: #c3b9ff; }
+
+/* ---------- Client save ---------- */
+.client-actions { display: flex; align-items: center; gap: 12px; }
+.btn-soft { background: #f3efe6; color: var(--text); padding: 10px 14px; font-size: 13px; border: 1.5px solid transparent; }
+.btn-soft:hover { border-color: var(--gold); background: #fff; }
+.btn-soft svg { width: 17px; height: 17px; }
+
+/* ---------- Reminders ---------- */
+.reminders {
+  margin-bottom: 18px; border-radius: var(--radius); padding: 18px 20px;
+  background: linear-gradient(135deg, #fff4ef 0%, #fff9ec 100%); border: 1.5px solid #ffd2c4;
+  box-shadow: 0 8px 24px rgba(255, 107, 87, .10);
+}
+.reminders-head { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.reminders-icon { font-size: 22px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(255,107,87,.18); }
+.reminders h2 { margin: 0; font-size: 16px; }
+.reminders p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+#reminder-list li { background: #fff; }
+#reminder-list li.late { box-shadow: inset 3px 0 0 var(--coral); }
+#reminder-list li.soon { box-shadow: inset 3px 0 0 var(--gold); }
+.pill { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.pill.late { background: rgba(255,107,87,.14); color: #d9452f; }
+.pill.soon { background: rgba(201,154,59,.16); color: var(--gold-deep); }
+
+.bell {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  font: inherit; font-weight: 800; font-size: 13px; color: var(--ink);
+  background: #fff; border: 0; border-radius: 999px; padding: 6px 12px 6px 10px;
+}
+.bell svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.bell.hot { background: var(--coral); color: #fff; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,107,87,.6); } 50% { box-shadow: 0 0 0 6px rgba(255,107,87,0); } }
+@media (prefers-reduced-motion: reduce) { .bell.hot { animation: none; } }
+
+/* ---------- Mode banner + toast ---------- */
+.mode-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-bottom: 18px; padding: 12px 16px; border-radius: 12px; font-size: 13.5px;
+}
+.mode-banner.edit { background: #fff7e6; border: 1.5px solid var(--gold-2); }
+.mode-banner.convert { background: #eefaf5; border: 1.5px solid #8fdcc3; }
+.link-btn { font: inherit; font-weight: 700; font-size: 13px; background: none; border: 0; color: var(--gold-deep); cursor: pointer; text-decoration: underline; }
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0,0,0,.25); transition: all .25s; z-index: 50; max-width: calc(100% - 32px);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+[hidden] { display: none !important; }
+
+/* ---------- Hosted (claude.ai) ---------- */
+.preview-canvas { display: none; border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; aspect-ratio: 210 / 297; }
+.preview-canvas canvas { display: block; width: 100%; height: auto; }
+.preview-note { margin: 0; padding: 40px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+body.hosted #preview, body.hosted .preview-open { display: none; }
+body.hosted .preview-canvas { display: block; }
+.chip-sync { font-family: inherit; font-weight: 700; }
+.chip-sync.ok { background: rgba(16,163,127,.18); border-color: rgba(79,224,184,.4); color: #7df0cd; }
+.chip-sync.warn { background: rgba(255,107,87,.2); border-color: rgba(255,107,87,.5); color: #ffb4a8; }
+
+/* ---------- Confirm dialog ---------- */
+.modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(17,20,26,.55); }
+.modal-box { width: min(420px, 100%); background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.modal-box h3 { margin: 0 0 8px; font-size: 17px; }
+.modal-box p { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.modal-actions .btn { padding: 11px 16px; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { filter: brightness(1.08); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1080px) {
+  .layout { grid-template-columns: 1fr; }
+  .side-col { position: static; }
+}
+@media (max-width: 640px) {
+  .topbar { padding: 12px 16px; }
+  .topbar-meta .chip { display: none; }
+  .layout { padding: 16px; }
+  .grid-2, .grid-amount { grid-template-columns: 1fr; gap: 0; }
+  .card { padding: 16px; }
+  .card-head { flex-wrap: wrap; }
+  .card-tools { margin-left: 0; width: 100%; }
+  .doc-type { grid-template-columns: 1fr; }
+  #history li, #client-list li, #reminder-list li { flex-direction: column; align-items: stretch; }
+  .row-actions { justify-content: flex-start; }
+}
+
+</style>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/logo-mark.png" alt="" class="brand-mark" />
+      <div>
+        <div class="brand-name">AMBADNYA <span>AVIATION</span></div>
+        <div class="brand-sub">Invoice Generator</div>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <button type="button" id="bell" class="bell" hidden title="Proformas waiting for a tax invoice">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+        <span id="bell-count">0</span>
+      </button>
+      <span class="chip chip-sync" id="chip-sync" hidden></span>
+      <span class="chip" id="chip-gstin"></span>
+      <span class="chip chip-gold" id="chip-rate"></span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="form-col">
+
+      <div id="reminders" class="reminders" hidden>
+        <div class="reminders-head">
+          <span class="reminders-icon">⏰</span>
+          <div>
+            <h2 id="reminders-title">Tax invoices pending</h2>
+            <p>These proformas don't have a tax invoice yet.</p>
+          </div>
+        </div>
+        <ul id="reminder-list"></ul>
+      </div>
+
+      <div id="mode-banner" class="mode-banner" hidden>
+        <span id="mode-text"></span>
+        <button type="button" id="mode-cancel" class="link-btn">Cancel</button>
+      </div>
+
+      <form id="invoice-form" novalidate autocomplete="off">
+
+        <div class="card">
+          <div class="card-head">
+            <span class="step step-1">1</span>
+            <div><h2>Document</h2><p>Type, number and date</p></div>
+          </div>
+          <div class="doc-type" role="radiogroup" aria-label="Document type">
+            <label class="type-opt"><input type="radio" name="docType" value="tax" checked /><span><b>Tax Invoice</b><small>Final GST invoice</small></span></label>
+            <label class="type-opt"><input type="radio" name="docType" value="proforma" /><span><b>Proforma Invoice</b><small>Quote / advance request</small></span></label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span id="no-label">Invoice number <b>*</b></span>
+              <input id="invoiceNo" name="invoiceNo" placeholder="e.g. 020" required />
+              <small id="invoiceNo-hint" class="hint"></small>
+            </label>
+            <label class="field">
+              <span id="date-label">Invoice date <b>*</b></span>
+              <input id="date" name="date" type="date" required />
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="step step-2">2</span>
+            <div><h2>Client details</h2><p>Pick a saved client or type a new one</p></div>
+            <div class="card-tools">
+              <select id="savedClients" aria-label="Load a saved client">
+                <option value="">Saved clients…</option>
+              </select>
+            </div>
+          </div>
+          <label class="field">
+            <span>Company name <b>*</b></span>
+            <input id="clientName" name="clientName" placeholder="e.g. KTPB & Co." list="client-names" required />
+            <datalist id="client-names"></datalist>
+          </label>
+          <label class="field">
+            <span>Billing address</span>
+            <textarea id="clientAddress" name="clientAddress" rows="3" placeholder="Building, street&#10;City, district, state – PIN"></textarea>
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>GSTIN</span>
+              <input id="clientGstin" name="clientGstin" maxlength="15" placeholder="24AAEFC3855D1ZT" class="mono upper" />
+              <small id="gstin-hint" class="hint"></small>
+            </label>
+            <label class="field">
+              <span>State (place of supply)</span>
+              <select id="clientState" name="clientState"></select>
+            </label>
+          </div>
+          <label class="field">
+            <span>Contact (optional)</span>
+            <input id="clientContact" name="clientContact" placeholder="Contact person, phone or email" />
+          </label>
+          <div class="client-actions">
+            <button type="button" id="btn-save-client" class="btn btn-soft">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8" /></svg>
+              Save client
+            </button>
+            <span id="client-msg" class="hint"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="step step-3">3</span>
+            <div><h2>Flight details</h2><p>Dates print in the client details; first line of the description prints in bold</p></div>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>Flight date — from <b>*</b></span>
+              <input id="flightFrom" name="flightFrom" type="date" />
+            </label>
+            <label class="field">
+              <span>Flight date — to</span>
+              <input id="flightTo" name="flightTo" type="date" />
+              <small id="flight-hint" class="hint">Leave blank for a single-day flight</small>
+            </label>
+          </div>
+          <label class="field">
+            <span>Description of service <b>*</b></span>
+            <textarea id="flight" name="flight" rows="4" placeholder="VT-BIP Jet charter · Bhopal → Kandla&#10;Pax: 6 · Block time: 1h 35m"></textarea>
+          </label>
+          <label class="field">
+            <span>SAC code (optional)</span>
+            <input id="sac" name="sac" placeholder="Leave blank to hide the column" />
+          </label>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="step step-4">4</span>
+            <div><h2>Total cost</h2><p>Enter the amount before GST</p></div>
+          </div>
+          <div class="grid-2 grid-amount">
+            <label class="field">
+              <span>Taxable amount (₹) <b>*</b></span>
+              <div class="money"><i>₹</i><input id="amount" name="amount" inputmode="decimal" placeholder="13,60,000" /></div>
+            </label>
+            <label class="field">
+              <span>GST rate (%)</span>
+              <input id="gstRate" name="gstRate" type="number" min="0" max="28" step="0.5" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Notes (optional, printed under amount in words)</span>
+            <input id="notes" name="notes" placeholder="e.g. Advance received ₹ 5,00,000" />
+          </label>
+        </div>
+      </form>
+    </section>
+
+    <aside class="side-col">
+      <div class="summary">
+        <div class="summary-kind" id="s-kind">Tax Invoice</div>
+        <div class="summary-row"><span>Taxable value</span><b id="s-taxable">₹ 0.00</b></div>
+        <div id="s-taxlines"></div>
+        <div class="summary-total"><span>Total payable</span><b id="s-total">₹ 0.00</b></div>
+        <div class="summary-words" id="s-words">Rupees Zero Only</div>
+        <div class="summary-tag" id="s-type">IGST · inter-state</div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="btn-download" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" /></svg>
+          <span id="btn-download-label">Save &amp; Download PDF</span>
+        </button>
+        <button type="button" id="btn-new" class="btn btn-ghost">New</button>
+      </div>
+      <div id="form-error" class="form-error" role="alert"></div>
+      <div id="toast" class="toast" role="status"></div>
+
+      <div class="preview card">
+        <div class="preview-head">
+          <h3>Live preview</h3>
+          <span class="dot"></span>
+          <a id="open-preview" class="preview-open" href="#" target="_blank" rel="noopener">Open in new tab ↗</a>
+        </div>
+        <iframe id="preview" title="Invoice PDF preview"></iframe>
+        <div id="preview-canvas" class="preview-canvas" aria-label="Invoice preview"><p class="preview-note">Preparing preview…</p></div>
+      </div>
+
+      <div class="card history">
+        <div class="preview-head">
+          <h3>Saved invoices</h3>
+          <div class="filters" role="tablist">
+            <button type="button" class="filter on" data-f="all">All</button>
+            <button type="button" class="filter" data-f="tax">Tax</button>
+            <button type="button" class="filter" data-f="proforma">Proforma</button>
+          </div>
+        </div>
+        <input id="history-search" class="search" placeholder="Search by number or client…" />
+        <ul id="history"></ul>
+      </div>
+
+      <div class="card history">
+        <div class="preview-head"><h3>Saved clients</h3></div>
+        <ul id="client-list"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <div id="confirm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-box">
+      <h3 id="confirm-title">Are you sure?</h3>
+      <p id="confirm-body"></p>
+      <div class="modal-actions">
+        <button type="button" id="confirm-cancel" class="btn btn-ghost">Cancel</button>
+        <button type="button" id="confirm-ok" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- pdf.js draws the live preview when hosted (fails harmlessly offline) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+  <script>
+    if (window.pdfjsLib) window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  </script>
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="assets/embedded.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/store.js"></script>
+  <script src="assets/invoice.js"></script>
+  <script src="assets/app.js"></script>

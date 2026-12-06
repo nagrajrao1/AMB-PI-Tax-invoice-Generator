@@ -4,6 +4,8 @@ A dashboard for creating Ambadnya Aviation tax invoices as PDFs. It runs entirel
 
 ## How to use
 
+**Online (recommended):** open https://claude.ai/artifact/Nx7c1yfHh2dEyUunRXzuVU on any computer or phone while signed in to claude.ai. Invoices and clients are saved to your account, so they show on every device.
+
 **Quickest:** download `Ambadnya-Invoice-Generator.html` (a single self-contained file) and double-click it.
 
 Or, with the full folder:
@@ -52,6 +54,8 @@ The company name, GSTIN, PAN, email, phone, website, bank details and terms & co
 | `assets/config.js` | Fixed company / bank details and terms |
 | `assets/invoice.js` | PDF layout (A4, vector, Montserrat font) |
 | `assets/app.js` | Dashboard behaviour |
+| `assets/store.js` | Saved invoices & clients (online when hosted, browser storage when opened as a file) |
+| `web/index.html` | The online page (built by `build.py`) |
 | `assets/styles.css` | Dashboard styling |
 | `assets/embedded.js` | Logo and fonts embedded so it works offline |
 | `assets/logo.jpg`, `assets/logo-mark.png` | Logo source images |
