@@ -24,6 +24,9 @@ window.AMB_CONFIG = {
 
   defaultGstRate: 18,
 
+  // Print the authorised signatory's signature (assets/signature.png) on every invoice
+  showSignature: true,
+
   terms: [
     "Terms remain the same, subject to availability of parking.",
     'Cheque / DD to be issued in favour of "Ambadnya Enterprises".',

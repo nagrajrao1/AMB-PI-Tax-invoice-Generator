@@ -392,9 +392,15 @@
     const sx = R;
     font("MontReg", 8.2, COLORS.muted);
     doc.text("For " + c.name, sx, y + 6.5, { align: "right" });
+    const sigLineY = y + bankH - 6;
+    if (cfg.showSignature && window.AMB_ASSETS.signature) {
+      const sh = Math.min(19, sigLineY - (y + 9.5));
+      const sw = sh * (414 / 310);
+      doc.addImage(window.AMB_ASSETS.signature, "PNG", sx - 26 - sw / 2, sigLineY - sh + 1.2, sw, sh);
+    }
     stroke(COLORS.ink);
     doc.setLineWidth(0.25);
-    doc.line(sx - 52, y + bankH - 6, sx, y + bankH - 6);
+    doc.line(sx - 52, sigLineY, sx, sigLineY);
     font("MontSemi", 8.2, COLORS.ink);
     doc.text("Authorised Signatory", sx, y + bankH - 1.8, { align: "right" });
 
