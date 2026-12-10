@@ -213,6 +213,22 @@
         <div class="preview-head"><h3>Saved clients</h3></div>
         <ul id="client-list"></ul>
       </div>
+      <div class="card backup">
+        <div class="preview-head"><h3>Back up &amp; restore</h3></div>
+        <p class="backup-text">Save all invoices and clients to one file, or bring them in from a backup — for example from the offline version.</p>
+        <div class="backup-actions">
+          <button type="button" id="btn-export" class="btn btn-soft">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" /></svg>
+            Back up data
+          </button>
+          <label class="btn btn-soft" for="import-file">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 0-5 5m5-5 5 5M4 5h16" /></svg>
+            Restore from backup
+          </label>
+          <input type="file" id="import-file" accept=".json,application/json" hidden />
+        </div>
+        <small id="backup-msg" class="hint"></small>
+      </div>
     </aside>
   </main>
 

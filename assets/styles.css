@@ -300,6 +300,12 @@ body.hosted .preview-canvas { display: block; }
 .install-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .install-btn:hover { filter: brightness(1.06); }
 
+.backup { padding: 14px 16px; }
+.backup-text { margin: 0 4px 12px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.backup .btn-soft { cursor: pointer; }
+.backup .hint { display: block; margin: 8px 4px 0; }
+
 /* ---------- Confirm dialog ---------- */
 .modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(17,20,26,.55); }
 .modal-box { width: min(420px, 100%); background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }

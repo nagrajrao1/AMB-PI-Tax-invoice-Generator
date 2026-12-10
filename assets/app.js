@@ -739,6 +739,89 @@
     e.target.value = n ? formatINR(n).replace(/\.00$/, "") : "";
   });
 
+  /* ---------- backup & restore ---------- */
+  const BACKUP_APP = "ambadnya-invoice-generator";
+
+  $("btn-export").addEventListener("click", () => {
+    const recs = records(), cls = clients();
+    if (!recs.length && !cls.length) { toast("Nothing to back up yet."); return; }
+    const body = JSON.stringify({ app: BACKUP_APP, version: 1, exportedAt: new Date().toISOString(), invoices: recs, clients: cls }, null, 1);
+    const name = `Ambadnya_Invoices_Backup_${todayISO()}.json`;
+    const msg = $("backup-msg");
+    const done = () => { msg.className = "hint ok"; msg.textContent = `✓ Backed up ${recs.length} invoice${recs.length === 1 ? "" : "s"} and ${cls.length} client${cls.length === 1 ? "" : "s"}.`; };
+    if (!hosted) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([body], { type: "application/json" }));
+      a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      done();
+      return;
+    }
+    if (!downloads) { toast("Saving files isn't available here — open this page in a browser on a computer."); return; }
+    downloads.save({ filename: name, data: body }).then(done, (e) => {
+      if (e && e.code === "declined") toast("Backup cancelled.");
+      else toast("Couldn't save the backup" + (e && e.code ? " (" + e.code + ")" : "") + ".");
+    });
+  });
+
+  const str = (v, max) => (typeof v === "string" ? v : v == null ? "" : String(v)).slice(0, max || 2000);
+  function cleanClient(c) {
+    if (!c || typeof c !== "object" || !str(c.name).trim()) return null;
+    const out = { name: str(c.name, 200).trim(), address: str(c.address), gstin: str(c.gstin, 15).toUpperCase(), stateCode: str(c.stateCode, 2), contact: str(c.contact, 300) };
+    return out;
+  }
+  function cleanRecord(r) {
+    if (!r || typeof r !== "object" || !str(r.invoiceNo).trim()) return null;
+    const client = cleanClient(r.client) || { name: "", address: "", gstin: "", stateCode: "", contact: "" };
+    const out = {
+      id: str(r.id, 60).replace(/[^\w-]/g, "") || uid(),
+      type: r.type === "proforma" ? "proforma" : "tax",
+      invoiceNo: str(r.invoiceNo, 60).trim(),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : "",
+      client,
+      flightFrom: /^\d{4}-\d{2}-\d{2}$/.test(r.flightFrom) ? r.flightFrom : "",
+      flightTo: /^\d{4}-\d{2}-\d{2}$/.test(r.flightTo) ? r.flightTo : "",
+      flight: str(r.flight, 4000), sac: str(r.sac, 20), notes: str(r.notes, 500),
+      amount: Math.max(0, Number(r.amount) || 0),
+      gstRate: isFinite(Number(r.gstRate)) && r.gstRate !== "" ? Number(r.gstRate) : cfg.defaultGstRate,
+      createdAt: Number(r.createdAt) || Date.now(),
+    };
+    if (r.updatedAt) out.updatedAt = Number(r.updatedAt) || Date.now();
+    ["linkedProformaId", "convertedToId"].forEach((k) => { if (r[k]) out[k] = str(r[k], 60); });
+    if (r.convertedInvoiceNo) out.convertedInvoiceNo = str(r.convertedInvoiceNo, 60);
+    if (r.reminderDismissed) out.reminderDismissed = true;
+    return out;
+  }
+
+  $("import-file").addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const msg = $("backup-msg");
+    let data;
+    try { data = JSON.parse(await file.text()); } catch { data = null; }
+    if (!data || data.app !== BACKUP_APP || !Array.isArray(data.invoices) || !Array.isArray(data.clients)) {
+      msg.className = "hint bad";
+      msg.textContent = "That file isn't an Ambadnya invoice backup.";
+      return;
+    }
+    const inRecs = data.invoices.map(cleanRecord).filter(Boolean);
+    const inCls = data.clients.map(cleanClient).filter(Boolean);
+    const have = new Set(records().map((r) => r.id));
+    const updates = inRecs.filter((r) => have.has(r.id)).length;
+    if (!(await askConfirm(
+      `Restore ${inRecs.length} invoice${inRecs.length === 1 ? "" : "s"} and ${inCls.length} client${inCls.length === 1 ? "" : "s"}?`,
+      (updates ? `${updates} already here will be replaced with the backup's copy. ` : "") + "Nothing else is deleted.",
+      "Restore"
+    ))) return;
+    inCls.forEach((c) => Store.putClient(c).catch(() => {}));
+    inRecs.forEach((r) => Store.putRec(r).catch(() => {}));
+    msg.className = "hint ok";
+    msg.textContent = `✓ Restored ${inRecs.length} invoice${inRecs.length === 1 ? "" : "s"} and ${inCls.length} client${inCls.length === 1 ? "" : "s"}.`;
+    toast("Backup restored");
+  });
+
   function refreshAll() {
     renderReminders();
     renderHistory();
