@@ -292,6 +292,14 @@ body.hosted .preview-canvas { display: block; }
 .chip-sync.ok { background: rgba(16,163,127,.18); border-color: rgba(79,224,184,.4); color: #7df0cd; }
 .chip-sync.warn { background: rgba(255,107,87,.2); border-color: rgba(255,107,87,.5); color: #ffb4a8; }
 
+.install-btn {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  font: inherit; font-weight: 800; font-size: 13px; color: var(--ink); border: 0; border-radius: 999px;
+  padding: 7px 14px 7px 11px; background: linear-gradient(90deg, var(--gold), var(--gold-2));
+}
+.install-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.install-btn:hover { filter: brightness(1.06); }
+
 /* ---------- Confirm dialog ---------- */
 .modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(17,20,26,.55); }
 .modal-box { width: min(420px, 100%); background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }

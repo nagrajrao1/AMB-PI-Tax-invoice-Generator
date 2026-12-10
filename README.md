@@ -6,6 +6,10 @@ A dashboard for creating Ambadnya Aviation tax invoices as PDFs. It runs entirel
 
 **Online (recommended):** open https://claude.ai/artifact/Nx7c1yfHh2dEyUunRXzuVU on any computer or phone while signed in to claude.ai. Invoices and clients are saved to your account, so they show on every device.
 
+**As an app:**
+- **Computer:** open the link in the **Claude desktop app** and click **Install app** at the top of the dashboard. It gets its own window and icon, and the icon shows how many proformas still need a tax invoice.
+- **Phone:** open the link in your phone's browser and use **Add to Home Screen** (Safari: Share → Add to Home Screen; Chrome: ⋮ → Add to Home screen).
+
 **Quickest:** download `Ambadnya-Invoice-Generator.html` (a single self-contained file) and double-click it.
 
 Or, with the full folder:

@@ -96,6 +96,67 @@
     document.body.classList.add("hosted");
     window.claude.use("downloads").then((d) => (downloads = d)).catch(() => {});
   }
+  /* ---------- desktop app (Claude desktop: "Install app", icon, reminder badge) ---------- */
+  let desktop = null;
+  const inDesktopApp = () => !!(desktop && desktop.app);
+  function drawAppIcon() {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const n = 256, c = document.createElement("canvas");
+        c.width = c.height = n;
+        const g = c.getContext("2d");
+        const r = 56;
+        g.beginPath();
+        g.moveTo(r, 0); g.arcTo(n, 0, n, n, r); g.arcTo(n, n, 0, n, r); g.arcTo(0, n, 0, 0, r); g.arcTo(0, 0, n, 0, r);
+        g.closePath();
+        const bg = g.createLinearGradient(0, 0, n, n);
+        bg.addColorStop(0, "#1c2230"); bg.addColorStop(1, "#11141a");
+        g.fillStyle = bg; g.fill();
+        g.beginPath(); g.arc(n / 2, n / 2, 96, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill();
+        const s = 150, w = s, h = s * (img.height / img.width);
+        g.drawImage(img, (n - w) / 2, (n - h) / 2, w, h);
+        resolve(c.toDataURL("image/png"));
+      };
+      img.onerror = () => resolve(null);
+      img.src = "assets/logo-mark.png";
+    });
+  }
+  function renderInstall(state) {
+    const b = $("btn-install");
+    if (inDesktopApp() || !desktop || !desktop.install) { b.hidden = true; return; }
+    const canOpen = state === "installed" && typeof desktop.install.open === "function";
+    b.hidden = !(state === "available" || canOpen);
+    $("btn-install-label").textContent = canOpen ? "Open app" : "Install app";
+    b.dataset.mode = canOpen ? "open" : "install";
+  }
+  $("btn-install").addEventListener("click", () => {
+    const inst = desktop && desktop.install;
+    if (!inst) return;
+    const open = $("btn-install").dataset.mode === "open";
+    (open ? inst.open() : inst.request()).then(
+      (res) => {
+        if (res === "installed") toast("Installing… open “Ambadnya Invoice Generator” from your apps.");
+        else if (res === "failed" || res === "unavailable") toast("The app couldn't be " + (open ? "opened" : "installed") + " here.");
+        inst.state().then(renderInstall, () => {});
+      },
+      () => toast("Install isn't available here — use the Claude desktop app.")
+    );
+  });
+  if (hosted) {
+    window.claude.use("desktop").then(async (d) => {
+      desktop = d;
+      if (!d) return;
+      if (d.app && d.app.dock) {
+        const icon = await drawAppIcon();
+        if (icon) d.app.dock.setIcon(icon).catch(() => {});
+        renderReminders();
+      }
+      const st = d.install ? await d.install.state().catch(() => "unavailable") : "unavailable";
+      renderInstall(st);
+    }).catch(() => {});
+  }
+
   Store.onError((msg) => toast(msg));
   function renderSync() {
     const chip = $("chip-sync");
@@ -396,6 +457,7 @@
     const overdue = list.filter((x) => x.due && x.due <= today).length;
     $("bell").classList.toggle("hot", overdue > 0);
     document.title = (list.length ? `(${list.length}) ` : "") + "Ambadnya Aviation · Invoice Generator";
+    if (inDesktopApp() && desktop.app.dock) desktop.app.dock.setBadge(list.length ? String(list.length) : "").catch(() => {});
     $("reminders-title").textContent =
       list.length === 1 ? "1 proforma needs a tax invoice" : `${list.length} proformas need a tax invoice`;
     $("reminder-list").innerHTML = list

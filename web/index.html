@@ -294,6 +294,14 @@ body.hosted .preview-canvas { display: block; }
 .chip-sync.ok { background: rgba(16,163,127,.18); border-color: rgba(79,224,184,.4); color: #7df0cd; }
 .chip-sync.warn { background: rgba(255,107,87,.2); border-color: rgba(255,107,87,.5); color: #ffb4a8; }
 
+.install-btn {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  font: inherit; font-weight: 800; font-size: 13px; color: var(--ink); border: 0; border-radius: 999px;
+  padding: 7px 14px 7px 11px; background: linear-gradient(90deg, var(--gold), var(--gold-2));
+}
+.install-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.install-btn:hover { filter: brightness(1.06); }
+
 /* ---------- Confirm dialog ---------- */
 .modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(17,20,26,.55); }
 .modal-box { width: min(420px, 100%); background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
@@ -336,6 +344,10 @@ body.hosted .preview-canvas { display: block; }
       <button type="button" id="bell" class="bell" hidden title="Proformas waiting for a tax invoice">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
         <span id="bell-count">0</span>
+      </button>
+      <button type="button" id="btn-install" class="install-btn" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" /></svg>
+        <span id="btn-install-label">Install app</span>
       </button>
       <span class="chip chip-sync" id="chip-sync" hidden></span>
       <span class="chip" id="chip-gstin"></span>
